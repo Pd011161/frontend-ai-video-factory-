@@ -4,7 +4,7 @@ services:
     name: video-factory-frontend
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     healthCheckPath: /
     envVars:
       # The backend's public Render URL, e.g. https://video-factory-backend.onrender.com —
