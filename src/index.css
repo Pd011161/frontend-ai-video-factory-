@@ -1,0 +1,185 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Hallmark · genre: atmospheric · macrostructure: Workbench · design-system: design.md · designed-as-app
+ * theme: Midnight (expressed through the project's existing shadcn token names — the names are the
+ * contract, Midnight retunes the values) · type: Noto Sans Thai only (Thai glyph coverage is a hard
+ * constraint; hierarchy by weight, never a second face) · nav: N3 side-rail (pre-existing, kept)
+ * pre-emit critique: P4 H4 E4 S4 R5 V3 — V is deliberately low: designed-as-app inverts the
+ * diversification rule; consistency across views IS the design. */
+
+@layer base {
+  /* ─── Light theme ─────────────────────────────────────────────────────────
+     Ported from v1: background cool off-white, vivid blue primary, readable
+     muted-foreground/border contrast tuning.
+  ──────────────────────────────────────────────────────────────────────────── */
+  :root {
+    --background: 216 20% 96%;
+    --foreground: 222 47% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 8%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 14% 90%;
+    --secondary-foreground: 222 30% 18%;
+    --muted: 216 14% 90%;
+    --muted-foreground: 220 9% 36%;
+    /* Hover/selected SURFACE, deliberately not the brand blue. shadcn's ghost/outline buttons
+       hover to bg-accent; while this equalled --primary every one of them flashed vivid blue
+       with white text instead of the quiet grey the variant is for. */
+    --accent: 216 16% 88%;
+    --accent-foreground: 222 30% 18%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 12% 82%;
+    --input: 216 12% 82%;
+    --ring: 221 83% 53%;
+    /* Status + structure. The app already had these four meanings — amber for "unsaved / warning"
+       (74 uses), emerald for "done" (35), blue for "running" (18), purple for Part/Scene/Shot
+       identity (60) — but spelled as raw palette classes, so none of them inverted with the theme
+       and 23 of the 24 dark: overrides in the codebase existed only to patch them by hand. */
+    --success: 152 60% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 35 92% 42%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 85% 52%;
+    --info-foreground: 0 0% 100%;
+    --structure: 265 70% 52%;
+    --structure-foreground: 0 0% 100%;
+    --radius: 0.625rem;
+  }
+
+  /* ─── Dark theme — Midnight ───────────────────────────────────────────────
+     The primary canvas (design.md). The operator stares at food photography and
+     rendered clips for minutes at a time, so the chrome recedes: canvas drops to
+     near-black blue, cards separate by one quiet step instead of a border-heavy
+     lift, and the signal blue is a touch colder and less saturated so the only
+     saturated things on screen are the user's own media and the status voices. */
+  .dark {
+    --background: 224 32% 6%;
+    --foreground: 214 20% 93%;
+    --card: 224 26% 10%;
+    --card-foreground: 214 20% 93%;
+    --popover: 224 26% 10%;
+    --popover-foreground: 214 20% 93%;
+    --primary: 213 82% 66%;
+    --primary-foreground: 224 32% 6%;
+    --secondary: 223 22% 16%;
+    --secondary-foreground: 214 18% 84%;
+    --muted: 223 22% 16%;
+    --muted-foreground: 219 14% 64%;
+    --accent: 223 20% 20%;
+    --accent-foreground: 214 20% 93%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 223 20% 21%;
+    --input: 223 20% 23%;
+    --ring: 213 82% 66%;
+    --success: 152 55% 55%;
+    --success-foreground: 224 32% 6%;
+    --warning: 38 92% 58%;
+    --warning-foreground: 224 32% 6%;
+    --info: 213 82% 66%;
+    --info-foreground: 224 32% 6%;
+    --structure: 265 80% 74%;
+    --structure-foreground: 224 32% 6%;
+  }
+
+  /* Motion tokens (design.md § Motion) — two named easings, two durations. Components animate
+     transform and opacity only; there is no motion library and that is deliberate. */
+  :root {
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-short: 160ms;
+    --dur-med: 240ms;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  /* No horizontal page scroll, ever (design.md; slop-test gate 34) — wide content scrolls inside
+     its own overflow-x-auto container (filmstrip, tables), never by dragging the page. `clip`
+     rather than `hidden`: hidden creates a scroll container that breaks position:sticky inside. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Thai first: this is a Thai UI and JetBrains Mono carries no Thai glyphs, so keeping it in
+       front only meant every sentence rendered in two faces at two x-heights. `font-mono` is now
+       opt-in for the places that need fixed advance — ids, prompts, numeric columns. */
+    font-family: "Noto Sans Thai", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Keyboard focus for everything the vendored primitives don't cover.
+     About 45% of this app's controls are raw <button>/<input>, and Tailwind's preflight removes the
+     UA outline — so tabbing through a step gave no visible position at all. One base rule fixes all
+     of them at once; button/input/textarea keep their own ring because their `focus-visible:
+     outline-none` utility outranks this layer. `:focus-visible` (not `:focus`) means mouse clicks
+     stay quiet. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* design.md § Motion — spatial motion collapses for users who asked for it. Transitions clamp to
+     an opacity-fast 1ms (not 0: some code awaits transitionend) and scroll-behavior goes auto. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ── Themed scrollbar ─────────────────────────────────────────────────────── */
+:root {
+  --scrollbar-size: 5px;
+  --scrollbar-thumb: hsl(var(--border));
+  --scrollbar-thumb-hover: hsl(var(--muted-foreground) / 0.45);
+}
+
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.prose-readable {
+  max-width: 72ch;
+}

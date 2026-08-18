@@ -1,0 +1,19 @@
+# Installed inside the image from the lockfile
+node_modules/
+
+# Build artefacts — produced by the build stage
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local config: VITE_API_BASE_URL is set by the Dockerfile, and a stray .env here would
+# silently override it and pin the image to one backend.
+.env
+.env.local
+
+# Not needed to build
+README.md
+.DS_Store
+
+# Only one package manager. package-lock.json is not used (see pnpm-lock.yaml).
+package-lock.json

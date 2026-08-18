@@ -1,0 +1,11 @@
+# --- frontend (node) ---
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.vite/
+.env
+
+# --- os ---
+.DS_Store
+Thumbs.db

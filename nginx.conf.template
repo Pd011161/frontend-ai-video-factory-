@@ -1,0 +1,47 @@
+server {
+    # Substituted at container start (PORT is in NGINX_ENVSUBST_FILTER). Render injects PORT and
+    # routes traffic to it; the Dockerfile defaults it to 80 for compose/local.
+    listen ${PORT};
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # SPA: any unknown path is a client-side route, not a 404.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        # Substituted at container start by the nginx image's envsubst step (NGINX_ENVSUBST_FILTER
+        # in the Dockerfile limits it to API_* so nginx's own $uri/$host survive).
+        #
+        # This is NOT frontend/.env's VITE_API_BASE_URL, and the two can't be merged:
+        #   VITE_API_BASE_URL — baked into the JS at BUILD time, the URL the BROWSER calls. Left
+        #     empty so the browser requests a relative /api and lands here (no CORS).
+        #   API_UPSTREAM      — read at RUNTIME, the address NGINX dials from inside the container
+        #     network. Must be a service name; "localhost" here would mean nginx itself.
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        # $proxy_host (the upstream's own host), NOT $host: Render's edge routes requests by Host
+        # header, so forwarding the frontend's host to a *.onrender.com upstream would 404. On
+        # compose the backend never looks at Host, so this is correct there too.
+        proxy_set_header Host              $proxy_host;
+        # Needed when API_UPSTREAM is https:// (SNI for the upstream's cert); no-op for http://.
+        proxy_ssl_server_name on;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Every pipeline step streams Server-Sent Events. Without these the UI shows nothing
+        # until a step finishes: nginx buffers the whole response by default, and its 60s read
+        # timeout would cut off a render that legitimately takes minutes.
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 30m;
+        proxy_send_timeout 30m;
+
+        # Reference-image and clip-replacement uploads.
+        client_max_body_size 512m;
+    }
+}

@@ -1,0 +1,13 @@
+# Render Blueprint — deploy with "New → Blueprint" pointing at this repo.
+services:
+  - type: web
+    name: video-factory-frontend
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      # The backend's public Render URL, e.g. https://video-factory-backend.onrender.com —
+      # nginx proxies /api/ (incl. SSE and 512 MB uploads) there, so the browser stays same-origin.
+      - key: API_UPSTREAM
+        sync: false
